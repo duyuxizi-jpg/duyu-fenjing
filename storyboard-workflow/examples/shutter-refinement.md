@@ -1,6 +1,6 @@
 # 《谁按快门》十镜精修对照
 
-[第一道分镜](shutter-before.md) · [第二道精修分镜](shutter-after.md)
+[第二道分镜](shutter-before.md) · [第三道精修分镜](shutter-after.md)
 
 | 镜号 | 原描述 | 精修描述 |
 | --- | --- | --- |
