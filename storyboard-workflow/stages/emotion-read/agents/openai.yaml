@@ -1,0 +1,4 @@
+interface:
+  display_name: "情绪读稿"
+  short_description: "深度拆解剧本/故事的情绪走向、强情绪点、潜台词与对手戏反应"
+  default_prompt: "使用情绪读稿帮我分析这段剧本/故事的情绪走向、强情绪点和潜台词。"
