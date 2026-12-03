@@ -10,10 +10,10 @@ from pathlib import Path
 
 
 HEADER = (
-    "镜号 场次 镜头组名称 景别 运镜 拍摄角度 机位 过肩过腰说明 "
+    "镜号 场次 镜头组名称 景别 焦段 运镜 拍摄角度 机位 过肩过腰说明 光线 "
     "镜头内容简述 台词旁白 音效 时长"
 ).split()
-REQUIRED = (0, 1, 2, 3, 4, 5, 6, 8, 11)
+REQUIRED = (0, 1, 2, 3, 4, 5, 6, 7, 10, 13)
 SIZES = {"远景", "全景", "中全", "中景", "中近", "近景", "特写", "大特写"}
 SCENE_ID = r"第([1-9][0-9]*)集第[1-9][0-9]*场"
 SECONDS = r"([0-9]+(?:\.[0-9]+)?)"
@@ -32,6 +32,8 @@ class Scene:
     header: bool = False
     separator: bool = False
     subtotal: bool = False
+    has_initial_positions: bool = False
+    has_scene_light: bool = False
     shots: int = 0
     end: Decimal = Decimal(0)
     long_shots: list = field(default_factory=list)
@@ -56,7 +58,7 @@ def validate_shot(scene, cells, line, errors):
     scene.shots += 1
     number = f"{scene.shots:02d}"
     if len(cells) != len(HEADER):
-        errors.append(f"第{line}行：镜头必须有12列，实际 {len(cells)} 列")
+        errors.append(f"第{line}行：镜头必须有{len(HEADER)}列，实际 {len(cells)} 列")
         return
     missing = [HEADER[i] for i in REQUIRED if not cells[i]]
     if missing:
@@ -65,19 +67,25 @@ def validate_shot(scene, cells, line, errors):
         errors.append(f"第{line}行：镜号与场次应为 {number} / {scene.title}")
     if re.split(r"[+＋]", cells[3], maxsplit=1)[0].strip() not in SIZES:
         errors.append(f"第{line}行：景别不在词库内")
-    motion = [part.strip() for part in cells[4].split("→")]
-    if len(motion) < 3 or not all(motion) or not re.fullmatch(
-        r".+?(?:（[^（）]+）|\([^()]+\))", motion[-1]
-    ):
-        errors.append(f"第{line}行：运镜需写出起幅→路径→落幅（目的）")
-    position = [part.strip() for part in cells[6].split("→")]
-    if len(position) != 5 or not all(position):
-        errors.append(f"第{line}行：机位须填写完整五段")
-    elif position[3] != "不过肩过腰" and not cells[7]:
-        errors.append(f"第{line}行：过肩过腰镜头缺独立说明")
-    if FORBIDDEN_SOUND.search(cells[10]):
+    if cells[5] != "固定镜头" and not re.search(r"[（(][^（）()]+[）)]$", cells[5]):
+        errors.append(f"第{line}行：运动镜须说明起幅、路径、落幅及括号内目的")
+    if re.search(r"俯拍|仰拍|平拍|平视|微仰|略俯|顶拍|斜拍", cells[7]):
+        errors.append(f"第{line}行：拍摄角度应填写在拍摄角度栏")
+    if "不过肩过腰" in cells[7] or "不过肩过腰" in cells[8]:
+        errors.append(f"第{line}行：普通镜头的过肩过腰说明留空")
+    light = cells[9]
+    if not light and scene.has_scene_light:
+        errors.append(f"第{line}行：已确定全场主光源，请注明沿用或特殊镜头效果")
+    elif re.fullmatch(r"特殊镜头[:：]\s*\S.*", light):
+        pass
+    elif re.fullmatch(r"沿用全场主光(?:[：:，、；（(]\s*\S.*)?", light):
+        if not scene.has_scene_light:
+            errors.append(f"第{line}行：沿用全场主光前须在表前写明全场主光源")
+    elif light:
+        errors.append(f"第{line}行：光线须注明“沿用全场主光”或“特殊镜头：效果”")
+    if FORBIDDEN_SOUND.search(cells[12]):
         errors.append(f"第{line}行：音效列禁止填写背景音乐")
-    match = re.fullmatch(TIME_RANGE, cells[11])
+    match = re.fullmatch(TIME_RANGE, cells[13])
     if not match:
         errors.append(f"第{line}行：时长须写为“起点-终点秒”")
         return
@@ -134,6 +142,12 @@ def validate(markdown, expected_projects):
             scene = Scene(heading[1], heading[2], line_number)
             scenes.append(scene)
             continue
+        if re.search(r"[←→↑↓↔⇒➜➡]|->|=>", line):
+            errors.append(f"第{line_number}行：用自然短句替换箭头")
+        if scene and line.startswith("初始位置关系"):
+            if scene.header or scene.has_initial_positions or not re.fullmatch(r"初始位置关系[:：]\s*\S.*", line):
+                errors.append(f"第{line_number}行：每场须在表前写一次完整初始位置关系")
+            scene.has_initial_positions = True
         alert = re.fullmatch(ALERT, line)
         if alert:
             alerts.add((alert[1], alert[3]))
@@ -143,6 +157,8 @@ def validate(markdown, expected_projects):
                 continue
             cells = split_cells(line)
             if cells == HEADER:
+                if not scene.has_initial_positions:
+                    errors.append(f"第{line_number}行：表前缺少初始位置关系")
                 if scene.header:
                     errors.append(f"第{line_number}行：一场只能有一张表")
                 scene.header = True
@@ -156,6 +172,11 @@ def validate(markdown, expected_projects):
                 validate_shot(scene, cells, line_number, errors)
         if scene is None:
             continue
+        if line.startswith("全场主光源"):
+            if scene.header or scene.has_scene_light or not re.fullmatch(r"全场主光源[:：]\s*\S.*", line):
+                errors.append(f"第{line_number}行：须在每场表前写一条完整的全场主光源备注")
+            else:
+                scene.has_scene_light = True
         if line.startswith("本场镜头数"):
             subtotal = re.fullmatch(SCENE_TOTAL, line)
             if scene.subtotal or not subtotal or (

@@ -9,7 +9,7 @@
 
 ## 快速开始
 
-附上剧本或文案，发送「用 storyboard-production 把这份稿件拆成拍摄用 Markdown 分镜表，按场计时并给出场末和集末统计」。需要统一机位、时长或竖屏规格时随原稿提供信息。
+附上剧本或文案，发送「用 storyboard-production 把这份稿件拆成拍摄用 Markdown 分镜表，按场计时并给出场末和集末统计」。首次回复将先确认画幅以及人物图、场景图等资产状态。也可随原稿直接写明，例如「9:16，已有场景图，无人物图」，并附已有资产。画幅确认且无资产时直接拆镜。新建或修订分镜时，交付回复还附一份与完整成稿一致的 UTF-8 `storyboard.md`，包含所有场次、汇总及必要备注。分镜表固定 14 列，包含每镜焦段和按需填写的光线。
 
 在仓库根目录验收三组示例：
 
@@ -25,7 +25,7 @@ python3 storyboard-production/scripts/validate.py storyboard-production/examples
 | 位置 | 用途 |
 | --- | --- |
 | `SKILL.md` | 技能入口、工作流、质量门禁 |
-| `references/` | 业务需求、字段规范 |
+| `references/` | 业务需求、字段规范、画幅与资产锚定、拆镜前连续性要求 |
 | `templates/` | 主表和三类项目差异规则 |
 | `checklists/` | 交付前质检 |
 | `prompts/` | 系统约束、拆分、复核和修订提示 |
