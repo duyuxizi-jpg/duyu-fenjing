@@ -22,5 +22,3 @@ description: 先分析剧本情绪，再制作分镜并逐镜扩写完整的镜�
 ## 工序三 · 镜头内容丰富
 
 按 [镜头内容精修规则](stages/shot-description-refinement.md) 逐镜处理「镜头内容简述」。通过闸门后交付完整精修分镜及同内容的 Markdown 附件。描述问题在本工序修正，镜头安排冲突按场次与镜号退回工序二复核，涉及原文情绪判断的疑点交回工序一复核原稿。
-
-[查看拆镜与描述精修的十镜对照](examples/shutter-refinement.md)。
